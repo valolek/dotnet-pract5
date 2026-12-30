@@ -1,0 +1,26 @@
+namespace Shop.Api.Errors;
+
+public class NotFoundException : Exception
+{
+    public NotFoundException(string entityName, object key)
+        : base($"{entityName} з id {key} не знайдено")
+    {
+    }
+}
+
+public class ConflictException : Exception
+{
+    public ConflictException(string message)
+        : base(message)
+    {
+    }
+}
+
+// У цій роботі не кидається: знадобиться для правил предметної області в ПР №8
+public class BusinessRuleException : Exception
+{
+    public BusinessRuleException(string message)
+        : base(message)
+    {
+    }
+}

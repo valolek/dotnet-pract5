@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Shop.Api.Dtos;
+using Shop.Api.Errors;
 using Shop.DAL.Data;
 using Shop.DAL.Entities;
 
@@ -19,6 +20,7 @@ public class CategoriesController : ControllerBase
 
     // GET /api/categories
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<CategoryDto>>> GetAll(CancellationToken ct)
     {
         return await _db.Categories
@@ -29,20 +31,22 @@ public class CategoriesController : ControllerBase
 
     // GET /api/categories/5
     [HttpGet("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoryDto>> GetById(int id, CancellationToken ct)
     {
-        var category = await _db.Categories.FindAsync([id], ct);
-        return category is null ? NotFound() : category.ToDto();
+        return (await FindAsync(id, ct)).ToDto();
     }
 
     // GET /api/categories/5/products
     [HttpGet("{id:int}/products")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<ProductDto>>> GetProducts(int id, CancellationToken ct)
     {
-        // Немає категорії -> 404; категорія без товарів -> 200 і порожній масив
         if (!await _db.Categories.AnyAsync(c => c.Id == id, ct))
         {
-            return NotFound();
+            throw new NotFoundException("Категорія", id);
         }
 
         return await _db.Products
@@ -54,8 +58,16 @@ public class CategoriesController : ControllerBase
 
     // POST /api/categories
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CategoryDto>> Create(SaveCategoryDto dto, CancellationToken ct)
     {
+        if (await _db.Categories.AnyAsync(c => c.Name == dto.Name, ct))
+        {
+            throw new ConflictException($"Категорія «{dto.Name}» уже існує");
+        }
+
         var category = new Category { Name = dto.Name, Description = dto.Description };
         _db.Categories.Add(category);
         await _db.SaveChangesAsync(ct);
@@ -65,12 +77,16 @@ public class CategoriesController : ControllerBase
 
     // PUT /api/categories/5
     [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(int id, SaveCategoryDto dto, CancellationToken ct)
     {
-        var category = await _db.Categories.FindAsync([id], ct);
-        if (category is null)
+        var category = await FindAsync(id, ct);
+        if (await _db.Categories.AnyAsync(c => c.Name == dto.Name && c.Id != id, ct))
         {
-            return NotFound();
+            throw new ConflictException($"Категорія «{dto.Name}» уже існує");
         }
 
         category.Name = dto.Name;
@@ -81,16 +97,25 @@ public class CategoriesController : ControllerBase
 
     // DELETE /api/categories/5
     [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        var category = await _db.Categories.FindAsync([id], ct);
-        if (category is null)
+        var category = await FindAsync(id, ct);
+        if (await _db.Products.AnyAsync(p => p.CategoryId == id, ct))
         {
-            return NotFound();
+            throw new ConflictException("Не можна видалити категорію, в якій є товари");
         }
 
         _db.Categories.Remove(category);
         await _db.SaveChangesAsync(ct);
         return NoContent();
+    }
+
+    private async Task<Category> FindAsync(int id, CancellationToken ct)
+    {
+        return await _db.Categories.FindAsync([id], ct)
+            ?? throw new NotFoundException("Категорія", id);
     }
 }
