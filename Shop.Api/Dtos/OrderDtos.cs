@@ -21,7 +21,7 @@ public class OrderQuery : PageQuery
 }
 
 public record CreateOrderDto(
-    [Range(1, int.MaxValue, ErrorMessage = "customerId має бути додатним")] int CustomerId);
+    [Range(1, int.MaxValue, ErrorMessage = "customerId має бути додатним")] int? CustomerId); // обов'язковий лише для Staff і Admin
 
 public record AddOrderItemDto(
     [Range(1, int.MaxValue, ErrorMessage = "productId має бути додатним")] int ProductId,

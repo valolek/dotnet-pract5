@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Shop.Api.Auth;
 using Shop.Api.Dtos;
 using Shop.Api.Errors;
 using Shop.Api.Extensions;
@@ -10,6 +12,7 @@ using Shop.DAL.Entities;
 namespace Shop.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = Policies.AdminOnly)]
 [Route("api/products")]
 public class ProductsController : ControllerBase
 {
@@ -24,6 +27,7 @@ public class ProductsController : ControllerBase
 
     // GET /api/products?categoryId=2&search=телефон&sortBy=price&desc=true&page=2&pageSize=2
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<ProductListItemDto>>> GetAll(
@@ -57,6 +61,7 @@ public class ProductsController : ControllerBase
 
     // GET /api/products/5
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductDetailsDto>> GetById(int id, CancellationToken ct)
@@ -73,6 +78,7 @@ public class ProductsController : ControllerBase
 
     // GET /api/products/by-sku/PH-001
     [HttpGet("by-sku/{sku}")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductDto>> GetBySku(string sku, CancellationToken ct)
@@ -84,6 +90,8 @@ public class ProductsController : ControllerBase
 
     // POST /api/products
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -103,6 +111,8 @@ public class ProductsController : ControllerBase
 
     // PUT /api/products/5
     [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -120,6 +130,8 @@ public class ProductsController : ControllerBase
 
     // DELETE /api/products/5
     [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
